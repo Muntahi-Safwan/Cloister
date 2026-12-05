@@ -74,7 +74,7 @@
   </div>
   <Switch
     label="Check for updates automatically"
-    description="On start and every few hours. Nothing installs without your click."
+    description="Off unless you turn it on. When on, Cloister asks GitHub on start and every few hours whether a newer release exists. Nothing about you is sent, and nothing installs without your click."
     checked={checkForUpdates}
     {onchange}
   />

@@ -85,6 +85,7 @@ pub fn update_settings<R: Runtime>(app: AppHandle<R>, mut settings: AppSettings)
         settings.app_lock &= state.can_lock();
         let mut store = state.settings();
         let before = store.get().clone();
+        let settings = settings.noting_update_choice(&before);
         (before, store.replace(settings)?)
     };
     if before.global_shortcuts != after.global_shortcuts {

@@ -12,6 +12,7 @@
   import Icon from '$lib/components/common/Icon.svelte';
   import Kbd from '$lib/components/common/Kbd.svelte';
   import Mark from '$lib/components/common/Mark.svelte';
+  import Switch from '$lib/components/common/Switch.svelte';
   import { app } from '$lib/stores/app.svelte';
   import { SHORTCUT_LABELS } from '$lib/utils/shortcuts';
 
@@ -79,7 +80,12 @@
     saving = true;
     try {
       await app.setPin(null, pin);
-      await app.updateSettings({ ...app.snapshot.settings, appLock: true, onboarded: true });
+      await app.updateSettings({
+        ...app.snapshot.settings,
+        appLock: true,
+        onboarded: true,
+        updateChoiceMade: true,
+      });
       app.closeDialog();
     } catch (error) {
       pinError = errorMessage(error);
@@ -125,6 +131,15 @@
         <Kbd keys={SHORTCUT_LABELS.nextUnread} /> jumps to the next unread chat, and
         <Kbd keys={SHORTCUT_LABELS.previous} /> flips back to the last one.
       </p>
+
+      <div class="updates">
+        <Switch
+          label="Tell me when a new version is out"
+          description="Cloister asks GitHub every few hours whether a newer release exists. Nothing about you is sent, and nothing installs without your click. Off unless you turn it on."
+          checked={app.snapshot.settings.checkForUpdates}
+          onchange={(on) => app.chooseUpdateChecks(on)}
+        />
+      </div>
 
       <div class="buttons">
         <button type="button" class="btn btn-primary" data-autofocus onclick={next}>
@@ -290,6 +305,12 @@
     color: var(--text-muted);
     font-size: var(--text-sm);
     line-height: 1.9;
+  }
+
+  .updates {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--line-subtle);
   }
 
   .pin {

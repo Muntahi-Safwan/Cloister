@@ -66,7 +66,8 @@ const EMPTY_SNAPSHOT: Snapshot = {
     veilAfterMinutes: 0,
     pauseCheckMinutes: 5,
     refreshOverMb: 800,
-    checkForUpdates: true,
+    checkForUpdates: false,
+    updateChoiceMade: false,
     hideFromCapture: false,
     onboarded: true,
   },
@@ -442,8 +443,14 @@ class AppStore {
   async finishWelcome(): Promise<void> {
     this.closeDialog();
     if (!this.snapshot.settings.onboarded) {
-      await this.updateSettings({ ...this.snapshot.settings, onboarded: true });
+      // The guide shows the update switch, so leaving it counts as a choice either way.
+      await this.updateSettings({ ...this.snapshot.settings, onboarded: true, updateChoiceMade: true });
     }
+  }
+
+  /** Answers the one-time question about update checks. */
+  async chooseUpdateChecks(on: boolean): Promise<void> {
+    await this.updateSettings({ ...this.snapshot.settings, checkForUpdates: on, updateChoiceMade: true });
   }
 
   // ------------------------------------------------------------------ dialogs

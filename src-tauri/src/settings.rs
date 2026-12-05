@@ -62,8 +62,12 @@ pub struct AppSettings {
     pub pause_check_minutes: u32,
     /// Reload hidden pages that grow beyond this many MB (0 = never).
     pub refresh_over_mb: u32,
-    /// Look for a new version on start and every few hours.
+    /// Look for a new version on start and every few hours. Off until the user
+    /// turns it on: it is the only request Cloister makes on its own.
     pub check_for_updates: bool,
+    /// The user has chosen whether to check for updates. Before 0.5.1 checks were
+    /// on by default; settings saved then, without a choice, load with them off.
+    pub update_choice_made: bool,
     /// Always hide Cloister's window from screen sharing and recording.
     pub hide_from_capture: bool,
     /// The welcome guide has been finished or skipped.
@@ -90,7 +94,8 @@ impl Default for AppSettings {
             veil_after_minutes: 0,
             pause_check_minutes: 5,
             refresh_over_mb: 800,
-            check_for_updates: true,
+            check_for_updates: false,
+            update_choice_made: false,
             hide_from_capture: false,
             onboarded: false,
         }
@@ -125,7 +130,7 @@ pub struct SettingsStore {
 impl SettingsStore {
     /// Loads settings from `path`, falling back to defaults.
     pub fn load(path: PathBuf) -> AppResult<Self> {
-        let current = load_json::<AppSettings>(&path)?.normalized();
+        let current = load_json::<AppSettings>(&path)?.normalized().with_update_consent();
         Ok(Self { path, current })
     }
 
@@ -142,6 +147,27 @@ impl SettingsStore {
     }
 }
 
+impl AppSettings {
+    /// Update checks stay on only if the user turned them on themselves.
+    #[must_use]
+    pub fn with_update_consent(mut self) -> Self {
+        if !self.update_choice_made {
+            self.check_for_updates = false;
+        }
+        self
+    }
+
+    /// Records that the user chose, when the update switch changed.
+    #[must_use]
+    pub fn noting_update_choice(mut self, before: &Self) -> Self {
+        if self.check_for_updates != before.check_for_updates {
+            self.update_choice_made = true;
+        }
+        self.update_choice_made |= before.update_choice_made;
+        self
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -152,6 +178,25 @@ mod tests {
         assert_eq!(json, r#"["system","quiet-room","daylight"]"#);
         let old: AppSettings = serde_json::from_str("{}").unwrap();
         assert_eq!(old.theme, Theme::QuietRoom);
+    }
+
+    #[test]
+    fn update_checks_are_opt_in() {
+        assert!(!AppSettings::default().check_for_updates);
+        // Saved by an older version, which wrote `true` without asking: loads off.
+        let old: AppSettings = serde_json::from_str(r#"{"checkForUpdates":true}"#).unwrap();
+        assert!(!old.with_update_consent().check_for_updates);
+        // Turned on by the user: stays on, and survives the next load.
+        let before = AppSettings::default();
+        let on = AppSettings { check_for_updates: true, ..before.clone() }.noting_update_choice(&before);
+        assert!(on.update_choice_made);
+        assert!(on.clone().with_update_consent().check_for_updates);
+        // Other changes do not count as a choice.
+        let other = AppSettings { focus_minutes: 30, ..before.clone() }.noting_update_choice(&before);
+        assert!(!other.update_choice_made);
+        // Turning it off is a choice too, and is kept.
+        let off = AppSettings { check_for_updates: false, ..on.clone() }.noting_update_choice(&on);
+        assert!(off.update_choice_made && !off.with_update_consent().check_for_updates);
     }
 
     #[test]

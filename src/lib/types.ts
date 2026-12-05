@@ -102,6 +102,8 @@ export interface AppSettings {
   refreshOverMb: number;
   /** Look for a new version on start and every few hours. */
   checkForUpdates: boolean;
+  /** The user has chosen whether to check for updates (set by the backend). */
+  updateChoiceMade: boolean;
   /** Always hide Cloister's window from screen sharing and recording. */
   hideFromCapture: boolean;
   /** The welcome guide has been finished or skipped. */

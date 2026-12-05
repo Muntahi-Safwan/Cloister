@@ -49,8 +49,9 @@ it, and can put idle services to sleep. Privacy is a first-class feature rather 
   show how much memory each service uses.
 - **Six themes.** Quiet Room, Midnight, Forest, Mono, Paper and Daylight, or follow your system's light/dark setting.
   Every theme is checked for readable contrast.
-- **Automatic updates.** Cloister checks for new versions and updates itself with one click. Updates are signed,
-  so only genuine releases install.
+- **Updates, if you want them.** Turn on update checks (it asks once; off by default) and Cloister tells you
+  when a new version is out and updates itself with one click. Updates are signed, so only genuine releases
+  install.
 - **Notification history.** Click a toast to jump to its conversation, or open the bell for the last 50
   notifications, including ones held by focus. Kept in memory only.
 - **Invisible on screen share.** Press `Ctrl Shift S` before a call and Cloister turns blank for everyone
@@ -63,8 +64,9 @@ it, and can put idle services to sleep. Privacy is a first-class feature rather 
   rename it, put it to sleep, open it in your browser or copy its link. Add the same service twice for
   separate accounts. Set quiet hours, start when you sign in, and zoom each service independently.
 - **Your order, your icons.** Drag services to reorder them (or Alt+Up/Down), and show each site's own icon.
-- **Local only.** No account, no telemetry, no server of ours. Fonts ship inside the app; catalog icons load
-  from DuckDuckGo's icon service, and each service shows its own site icon.
+- **Local only.** No account, no telemetry, no server of ours. Update checks are off unless you turn them on.
+  Fonts ship inside the app; catalog icons load from DuckDuckGo's icon service, and each service shows its own
+  site icon.
 
 <p align="center">
   <img src="docs/screenshots/first-run.png" width="270" alt="First run, offering WhatsApp, Messenger, Discord, Gmail, Outlook and Telegram">
