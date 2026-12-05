@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-05
+
+### Changed
+
+- **Update checks are now opt-in.** Cloister no longer checks GitHub for new versions unless you turn it on.
+  New installs choose in the welcome guide; people upgrading from an earlier version have checks turned off
+  and get one question in the title bar ("Check for updates?"). "Check for updates" in Settings ›
+  About still works any time. SECURITY.md, the README and the website now describe this request correctly;
+  they previously said Cloister made no update checks. Thanks to James-Burgess for reporting it (#5).
+
+### Fixed
+
+- The full update manifest no longer appears in the log at startup; the updater now logs only problems.
+
 ## [0.5.0] - 2026-11-27
 
 ### Added
@@ -182,7 +196,8 @@ The first release.
 - Veil now uses constructable stylesheets so a site's Content Security Policy cannot block it, and blurs
   the whole page if a recipe's regions are no longer found.
 
-[Unreleased]: https://github.com/Muntahi-Safwan/Cloister/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Muntahi-Safwan/Cloister/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/Muntahi-Safwan/Cloister/releases/tag/v0.5.1
 [0.5.0]: https://github.com/Muntahi-Safwan/Cloister/releases/tag/v0.5.0
 [0.4.3]: https://github.com/Muntahi-Safwan/Cloister/releases/tag/v0.4.3
 [0.4.2]: https://github.com/Muntahi-Safwan/Cloister/releases/tag/v0.4.2

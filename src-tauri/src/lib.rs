@@ -44,6 +44,8 @@ pub fn run() {
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(if cfg!(debug_assertions) { log::LevelFilter::Debug } else { log::LevelFilter::Info })
+                // The updater logs the whole release manifest at debug level; keep only problems.
+                .level_for("tauri_plugin_updater", log::LevelFilter::Warn)
                 .build(),
         )
         .plugin(tauri_plugin_notification::init())
