@@ -425,6 +425,34 @@ sup a {
   margin-top: 36px;
 }
 
+.featured {
+  margin-top: 18px;
+}
+
+.featured a {
+  display: inline-block;
+  border-radius: 8px;
+  line-height: 0;
+  transition:
+    transform 160ms ease,
+    opacity 160ms ease;
+}
+
+.featured a:hover {
+  transform: translateY(-1px);
+}
+
+.featured a:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .featured a {
+    transition: none;
+  }
+}
+
 .fine {
   margin-top: 16px;
   color: var(--muted);
