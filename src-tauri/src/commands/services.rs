@@ -70,6 +70,14 @@ pub fn reorder_services<R: Runtime>(app: AppHandle<R>, ids: Vec<ServiceId>) -> A
     Ok(publish(&app))
 }
 
+/// Hands the files just dropped on a sidebar tile to that service's page.
+/// The files are the ones the OS reported in its drop event; the UI only names
+/// the service. Returns how many files went.
+#[tauri::command]
+pub fn drop_files_on_service<R: Runtime>(app: AppHandle<R>, id: ServiceId) -> AppResult<usize> {
+    crate::runtime::dropped::deliver(&app, &id)
+}
+
 /// Brings a service on screen, loading it first if needed.
 #[tauri::command]
 pub async fn activate_service<R: Runtime>(app: AppHandle<R>, id: ServiceId) -> AppResult<Snapshot> {

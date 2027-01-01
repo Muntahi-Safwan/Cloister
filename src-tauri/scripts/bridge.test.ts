@@ -135,6 +135,62 @@ describe('bridge', () => {
     expect(invoke).toHaveBeenCalledWith('bridge_shortcut', { action: 'present' });
   });
 
+  describe('files dropped on the sidebar tile', () => {
+    type DropApi = {
+      dropChunk: (token: string, index: number, chunk: string) => void;
+      dropFiles: (token: string, list: { name: string; type: string }[]) => Promise<void>;
+    };
+    const drop = () => api() as unknown as DropApi;
+    const b64 = (text: string) => btoa(text);
+
+    it('drops the files on the page when the page takes drops', async () => {
+      let got: File[] = [];
+      const done = new AbortController();
+      const { signal } = done;
+      document.body.addEventListener('dragover', (e) => e.preventDefault(), { signal });
+      document.body.addEventListener(
+        'drop',
+        (e) => {
+          e.preventDefault();
+          got = [...((e as DragEvent).dataTransfer?.files ?? [])];
+        },
+        { signal },
+      );
+      drop().dropChunk('t1', 0, b64('hello '));
+      drop().dropChunk('t1', 0, b64('world'));
+      drop().dropChunk('t1', 1, b64('%PDF'));
+      await drop().dropFiles('t1', [
+        { name: 'note.txt', type: 'text/plain' },
+        { name: 'a.pdf', type: 'application/pdf' },
+      ]);
+      expect(got.map((f) => [f.name, f.type])).toEqual([
+        ['note.txt', 'text/plain'],
+        ['a.pdf', 'application/pdf'],
+      ]);
+      expect(await got[0].text()).toBe('hello world');
+      expect(invoke).toHaveBeenCalledWith('bridge_drop_result', { accepted: true, count: 2 });
+      done.abort();
+    });
+
+    it("falls back to the page's file picker when nothing takes the drop", async () => {
+      document.body.innerHTML = '<input type="file" id="pick" />';
+      const input = document.getElementById('pick') as HTMLInputElement;
+      const changed = vi.fn();
+      input.addEventListener('change', changed);
+      drop().dropChunk('t2', 0, b64('x'));
+      await drop().dropFiles('t2', [{ name: 'x.png', type: 'image/png' }]);
+      expect(changed).toHaveBeenCalled();
+      expect(input.files?.[0]?.name).toBe('x.png');
+      expect(invoke).toHaveBeenCalledWith('bridge_drop_result', { accepted: true, count: 1 });
+    });
+
+    it('says when the page took nothing', async () => {
+      drop().dropChunk('t3', 0, b64('x'));
+      await drop().dropFiles('t3', [{ name: 'x.bin', type: '' }]);
+      expect(invoke).toHaveBeenCalledWith('bridge_drop_result', { accepted: false, count: 1 });
+    });
+  });
+
   describe('find in page', () => {
     beforeEach(() => {
       document.body.innerHTML =

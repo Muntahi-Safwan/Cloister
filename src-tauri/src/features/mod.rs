@@ -5,6 +5,7 @@
 
 pub mod away;
 pub mod downloads;
+pub mod dropped_files;
 pub mod focus;
 pub mod history;
 pub mod link_limit;

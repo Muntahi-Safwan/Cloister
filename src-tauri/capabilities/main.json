@@ -18,6 +18,7 @@
     "allow-remove-service",
     "allow-reorder-services",
     "allow-activate-service",
+    "allow-drop-files-on-service",
     "allow-reload-service",
     "allow-set-service-icon",
     "allow-rename-service",

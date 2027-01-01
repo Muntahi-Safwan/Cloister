@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Drop files on a service.** Drag a file from your desktop onto a service in the sidebar: the tile lights
+  up, the service opens, and the file lands in it ready to send, as if you had dropped it on the chat
+  (WhatsApp opens its send preview, Discord its upload dialog). Up to 10 files and 200 MB at a time. If the
+  page doesn't take the drop, Cloister tries the page's own file picker, and tells you either way. Only the
+  files you dropped are ever read, straight from the system's drop event.
+- **Dropping files straight onto a page works on Windows.** Cloister's own drag handler used to swallow files
+  dropped on a service page, so dragging a photo into a WhatsApp chat did nothing. Pages now get those drops
+  themselves.
+
 ## [0.5.2] - 2027-01-01
 
 ### Fixed

@@ -43,16 +43,34 @@
               Every release of Cloister, newest first. Installed copies update themselves, so this is mostly here
               for the curious.
             </p>
-            <nav class="release-index" aria-label="Releases"><ul><li><a href="#v0.5.2">0.5.2</a></li><li><a href="#v0.5.1">0.5.1</a></li><li><a href="#v0.5.0">0.5.0</a></li><li><a href="#v0.4.3">0.4.3</a></li><li><a href="#v0.4.2">0.4.2</a></li><li><a href="#v0.4.1">0.4.1</a></li><li><a href="#v0.4.0">0.4.0</a></li><li><a href="#v0.3.0">0.3.0</a></li><li><a href="#v0.2.0">0.2.0</a></li><li><a href="#v0.1.0">0.1.0</a></li></ul></nav>
+            <nav class="release-index" aria-label="Releases"><ul><li><a href="#unreleased">Unreleased</a></li><li><a href="#v0.5.2">0.5.2</a></li><li><a href="#v0.5.1">0.5.1</a></li><li><a href="#v0.5.0">0.5.0</a></li><li><a href="#v0.4.3">0.4.3</a></li><li><a href="#v0.4.2">0.4.2</a></li><li><a href="#v0.4.1">0.4.1</a></li><li><a href="#v0.4.0">0.4.0</a></li><li><a href="#v0.3.0">0.3.0</a></li><li><a href="#v0.2.0">0.2.0</a></li><li><a href="#v0.1.0">0.1.0</a></li></ul></nav>
           </div>
         </div>
       </section>
+
+      <article class="page split release" id="unreleased">
+        <header class="margin release-meta">
+          <h2 class="release-version"><a href="#unreleased">Unreleased</a></h2>
+          <p class="release-date mono"><span>Not released yet</span></p>
+          
+          <a class="release-link" href="https://github.com/Muntahi-Safwan/Cloister/compare/v0.5.2...HEAD">Changes on GitHub</a>
+        </header>
+        <div class="release-body">
+          <section class="change-group" data-kind="added">
+            <h3>Added</h3>
+            <ul>
+              <li><strong>Drop files on a service.</strong> Drag a file from your desktop onto a service in the sidebar: the tile lights up, the service opens, and the file lands in it ready to send, as if you had dropped it on the chat (WhatsApp opens its send preview, Discord its upload dialog). Up to 10 files and 200 MB at a time. If the page doesn't take the drop, Cloister tries the page's own file picker, and tells you either way. Only the files you dropped are ever read, straight from the system's drop event.</li>
+              <li><strong>Dropping files straight onto a page works on Windows.</strong> Cloister's own drag handler used to swallow files dropped on a service page, so dragging a photo into a WhatsApp chat did nothing. Pages now get those drops themselves.</li>
+            </ul>
+          </section>
+        </div>
+      </article>
 
       <article class="page split release" id="v0.5.2">
         <header class="margin release-meta">
           <h2 class="release-version"><a href="#v0.5.2">0.5.2</a></h2>
           <p class="release-date mono"><time datetime="2027-01-01">1 January 2027</time></p>
-          <p class="release-latest mono">Latest</p>
+          
           <a class="release-link" href="https://github.com/Muntahi-Safwan/Cloister/releases/tag/v0.5.2">Release and downloads</a>
         </header>
         <div class="release-body">

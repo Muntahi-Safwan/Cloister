@@ -7,6 +7,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
 
 import type {
   BackgroundMode,
@@ -82,6 +83,26 @@ export const backend = {
     listen<Snapshot>(SNAPSHOT_EVENT, (event) => handler(event.payload)),
   onShortcut: (handler: (action: ShortcutAction) => void): Promise<UnlistenFn> =>
     listen<ShortcutAction>(SHORTCUT_EVENT, (event) => handler(event.payload)),
+
+  /** Files dragged over Cloister's own UI, with the cursor in CSS pixels. */
+  onFileDrag: (
+    handler: (kind: 'over' | 'drop' | 'leave', point: { x: number; y: number } | null) => void,
+  ): Promise<UnlistenFn> =>
+    getCurrentWebview().onDragDropEvent((event) => {
+      const p = event.payload;
+      if (p.type === 'leave') return handler('leave', null);
+      const ratio = window.devicePixelRatio || 1;
+      handler(p.type === 'drop' ? 'drop' : 'over', { x: p.position.x / ratio, y: p.position.y / ratio });
+    }),
+  /** Hands the files just dropped on a tile to that service (the backend knows which files). */
+  dropFilesOnService: (id: string) => invoke<number>('drop_files_on_service', { id }),
+  /** Whether a service page took files dropped on its tile. */
+  onDropResult: (
+    handler: (result: { serviceId: string; accepted: boolean; count: number }) => void,
+  ): Promise<UnlistenFn> =>
+    listen<{ serviceId: string; accepted: boolean; count: number }>('drop-result', (event) =>
+      handler(event.payload),
+    ),
 };
 
 /** Turns any thrown value into a message suitable for the UI. */

@@ -105,6 +105,8 @@ pub fn run() {
             commands::bridge::bridge_icon,
             commands::bridge::bridge_shortcut,
             commands::bridge::bridge_open_link,
+            commands::bridge::bridge_drop_result,
+            commands::services::drop_files_on_service,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Cloister");

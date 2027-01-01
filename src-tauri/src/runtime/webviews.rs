@@ -56,6 +56,9 @@ pub fn ensure_loaded<R: Runtime>(app: &AppHandle<R>, service: &ServiceConfig) ->
         .initialization_script(inject::bridge_script(service, recipe, veil_on, &domains))
         .on_navigation(navigation_handler(app.clone()))
         .on_new_window(new_window_handler(app.clone(), service.id.clone(), domains))
+        // Let pages handle files dropped on them (HTML5 drag and drop); Tauri's
+        // own handler would swallow those drops on Windows.
+        .disable_drag_drop_handler()
         .on_document_title_changed(title_handler(app.clone(), service))
         .on_download(downloads::handler(app.clone(), service.id.clone()))
         // The init script carries the Veil state from creation time, so re-apply

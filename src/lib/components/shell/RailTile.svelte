@@ -2,7 +2,8 @@
   @component
   One service in the sidebar: icon, active indicator, unread badge and an
   "asleep" mark when the page is unloaded to save memory. Drag to reorder
-  (handled by the rail), or press Alt+Up / Alt+Down while it has focus.
+  (handled by the rail), or press Alt+Up / Alt+Down while it has focus. Files
+  dragged from the desktop onto it light it up and open there, ready to send.
 -->
 <script lang="ts">
   import { app } from '$lib/stores/app.svelte';
@@ -16,12 +17,14 @@
     active: boolean;
     position: number;
     veil: boolean;
+    /** Files are being dragged over this tile. */
+    droptarget?: boolean;
     onselect: () => void;
     onmove: (delta: number) => void;
     onmenu: () => void;
   }
 
-  let { service, active, position, veil, onselect, onmove, onmenu }: Props = $props();
+  let { service, active, position, veil, droptarget = false, onselect, onmove, onmenu }: Props = $props();
 
   const muted = $derived(isMuted(service.mutedUntil, Date.now()));
 
@@ -53,6 +56,7 @@
     class="tile"
     class:is-active={active}
     class:is-asleep={asleep}
+    class:is-droptarget={droptarget}
     aria-label={label}
     aria-current={active ? 'page' : undefined}
     title={service.name}
@@ -88,6 +92,14 @@
 </div>
 
 <style>
+  .tile.is-droptarget {
+    border-color: var(--accent);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent),
+      var(--shadow-float);
+    transform: scale(1.08);
+  }
+
   .tile-wrap {
     position: relative;
     touch-action: none;

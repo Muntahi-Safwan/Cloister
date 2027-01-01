@@ -695,11 +695,108 @@
   };
 
   // ---------------------------------------------------------------------------
-  // Public surface used by the backend (`window.__CLOISTER__.setVeil(true)`, `.find()`).
+  // 6. Files dropped on this service's sidebar tile
+  // ---------------------------------------------------------------------------
+  //
+  // The backend sends the file bytes in base64 chunks, then the list of names
+  // and types. The files are dropped on the page the way a real drop would be:
+  // first dragenter (sites such as WhatsApp show their drop zone on it), then
+  // dragover and drop on whatever is under the centre of the chat. If no page
+  // code takes the drop, the page's own file picker input gets the files.
+
+  /** Chunks received so far, by drop token and file index. */
+  const dropParts = new Map();
+
+  const dropChunk = (token, index, chunk) => {
+    if (typeof token !== 'string' || typeof chunk !== 'string' || !Number.isInteger(index)) return;
+    if (!dropParts.has(token)) dropParts.set(token, []);
+    const files = dropParts.get(token);
+    if (!files[index]) files[index] = [];
+    files[index].push(chunk);
+  };
+
+  const decode = (chunks) => {
+    const parts = chunks.map((chunk) => {
+      const binary = atob(chunk);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return bytes;
+    });
+    return parts;
+  };
+
+  const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+  /** The element a person would drop on: the focused composer, else the middle of the page. */
+  const dropTarget = () => {
+    const focused = document.activeElement;
+    const editable =
+      focused &&
+      focused !== document.body &&
+      (focused.isContentEditable || /^(TEXTAREA|INPUT)$/.test(focused.tagName));
+    if (editable) {
+      const r = focused.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+    // Slightly right of centre: chat apps put the conversation on the right.
+    return { x: window.innerWidth * 0.6, y: window.innerHeight * 0.5 };
+  };
+
+  const fire = (type, el, point, data) => {
+    const event = new DragEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      clientX: point.x,
+      clientY: point.y,
+      dataTransfer: data,
+    });
+    // Some engines ignore `dataTransfer` in the constructor; attach it directly then.
+    if (!event.dataTransfer) Object.defineProperty(event, 'dataTransfer', { value: data });
+    el.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  const viaFileInput = (data) => {
+    const inputs = [...document.querySelectorAll('input[type="file"]')].filter((i) => !i.disabled);
+    const input = inputs.find((i) => data.files.length === 1 || i.multiple);
+    if (!input) return false;
+    input.files = data.files;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  };
+
+  const dropFiles = async (token, list) => {
+    const parts = dropParts.get(token) || [];
+    dropParts.delete(token);
+    if (!Array.isArray(list) || list.length === 0) return;
+    const data = new DataTransfer();
+    list.forEach((meta, index) => {
+      const name = typeof meta?.name === 'string' ? meta.name : 'file';
+      const type = typeof meta?.type === 'string' ? meta.type : '';
+      data.items.add(new File(decode(parts[index] || []), name, { type }));
+    });
+    const point = dropTarget();
+    const first = document.elementFromPoint(point.x, point.y) || document.body;
+    fire('dragenter', first, point, data);
+    // Let the site draw its drop zone, then drop on whatever is there now.
+    await nextFrame();
+    await nextFrame();
+    const target = document.elementFromPoint(point.x, point.y) || first;
+    fire('dragover', target, point, data);
+    let accepted = fire('drop', target, point, data);
+    if (!accepted) accepted = viaFileInput(data);
+    invoke('bridge_drop_result', { accepted, count: list.length });
+  };
+
+  // ---------------------------------------------------------------------------
+  // Public surface used by the backend (`window.__CLOISTER__.setVeil(true)`, `.find()`,
+  // `.dropChunk()` and `.dropFiles()`).
   // ---------------------------------------------------------------------------
 
   Object.defineProperty(window, '__CLOISTER__', {
-    value: Object.freeze({ setVeil, find: openFind }),
+    value: Object.freeze({ setVeil, find: openFind, dropChunk, dropFiles }),
     configurable: false,
     writable: false,
   });

@@ -56,6 +56,8 @@ pub struct Session {
     pub last_seen: HashMap<ServiceId, Instant>,
     /// Hidden pages whose memory target is currently low (see `features::memory_target`).
     pub low_memory: HashSet<ServiceId>,
+    /// Files the OS last reported as dropped on the main window (used once).
+    pub pending_drop: Option<crate::features::dropped_files::PendingDrop>,
     /// Webview labels that already received their bridge capability.
     pub bridge_granted: HashSet<String>,
     /// Whether Cloister is locked (unlocked with the PIN or Windows Hello).

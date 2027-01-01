@@ -554,6 +554,7 @@ name = "cloister"
 version = "0.5.2"
 dependencies = [
  "argon2",
+ "base64 0.23.1",
  "chrono",
  "gtk",
  "log",

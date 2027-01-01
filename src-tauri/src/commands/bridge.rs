@@ -72,6 +72,22 @@ pub fn bridge_open_link<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, url:
     }
 }
 
+/// The page reports whether it accepted files dropped on its sidebar tile;
+/// the UI shows a short notice either way.
+#[tauri::command]
+pub fn bridge_drop_result<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, accepted: bool, count: u32) {
+    let Some(service_id) = webviews::service_id_of(webview.label()) else { return };
+    if !accepted {
+        log::info!("{service_id} did not take the dropped file(s)");
+    }
+    let _ = tauri::Emitter::emit_to(
+        &app,
+        crate::MAIN_LABEL,
+        "drop-result",
+        serde_json::json!({ "serviceId": service_id, "accepted": accepted, "count": count }),
+    );
+}
+
 /// Records a link opened by `service_id` and says whether it is within the limit.
 pub(crate) fn may_open_link<R: Runtime>(app: &AppHandle<R>, service_id: &str) -> bool {
     let state = app.state::<AppState>();
