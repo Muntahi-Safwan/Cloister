@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, Runtime};
 
 use super::webviews;
+use crate::features::memory_target;
 use crate::services::BackgroundMode;
 use crate::snapshot;
 use crate::state::AppState;
@@ -48,7 +49,47 @@ pub fn touch<R: Runtime>(app: &AppHandle<R>, service_id: &str) {
     app.state::<AppState>().session().last_seen.insert(service_id.to_string(), Instant::now());
 }
 
+/// Lowers the memory target of pages that have been hidden for a while.
+fn lower_idle_memory<R: Runtime>(app: &AppHandle<R>) {
+    let state = app.state::<AppState>();
+    let setting_on = state.settings().get().low_memory_background;
+    let suspended: std::collections::HashSet<String> = state
+        .registry()
+        .all()
+        .iter()
+        .filter(|s| s.options.background == BackgroundMode::Pause && crate::platform::CAN_PAUSE)
+        .map(|s| s.id.clone())
+        .collect();
+    let due: Vec<String> = {
+        let mut session = state.session();
+        let loaded = session.loaded.clone();
+        session.low_memory.retain(|id| loaded.contains(id));
+        let now = Instant::now();
+        session
+            .loaded
+            .iter()
+            .filter(|id| !session.low_memory.contains(*id))
+            .filter(|id| {
+                memory_target::should_lower(
+                    setting_on,
+                    session.active.as_deref() == Some(id.as_str()),
+                    suspended.contains(*id),
+                    session.last_seen.get(*id).map(|seen| now.duration_since(*seen)),
+                )
+            })
+            .cloned()
+            .collect()
+    };
+    for id in due {
+        if let Some(webview) = app.get_webview(&webviews::label_for(&id)) {
+            crate::platform::set_background_memory(&webview, true);
+            state.session().low_memory.insert(id);
+        }
+    }
+}
+
 fn sweep<R: Runtime>(app: &AppHandle<R>) {
+    lower_idle_memory(app);
     let state = app.state::<AppState>();
     let idle_limit = Duration::from_secs(u64::from(state.settings().get().unload_after_minutes) * 60);
     let unloadable: Vec<String> = state

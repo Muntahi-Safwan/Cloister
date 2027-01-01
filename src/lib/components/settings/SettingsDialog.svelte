@@ -168,7 +168,7 @@
       />
       <Switch
         label="Use less memory for background pages"
-        description="Pages you are not looking at give memory back to Windows and still notify you"
+        description="Pages you have not looked at for 10 minutes give memory back to Windows and still notify you"
         checked={settings.lowMemoryBackground}
         onchange={(lowMemoryBackground) => save({ lowMemoryBackground })}
       />

@@ -54,6 +54,8 @@ pub struct Session {
     pub loaded: HashSet<ServiceId>,
     /// When each service was last on screen, for idle unloading.
     pub last_seen: HashMap<ServiceId, Instant>,
+    /// Hidden pages whose memory target is currently low (see `features::memory_target`).
+    pub low_memory: HashSet<ServiceId>,
     /// Webview labels that already received their bridge capability.
     pub bridge_granted: HashSet<String>,
     /// Whether Cloister is locked (unlocked with the PIN or Windows Hello).

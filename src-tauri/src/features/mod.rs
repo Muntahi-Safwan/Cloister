@@ -8,6 +8,7 @@ pub mod downloads;
 pub mod focus;
 pub mod history;
 pub mod link_limit;
+pub mod memory_target;
 pub mod notify;
 pub mod passcode;
 pub mod pause;
