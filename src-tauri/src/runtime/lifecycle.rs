@@ -88,8 +88,45 @@ fn lower_idle_memory<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
+/// Brings back snoozed "Waiting on me" items whose time has come, with a reminder.
+fn wake_snoozed<R: Runtime>(app: &AppHandle<R>) {
+    let state = app.state::<AppState>();
+    let woken = {
+        let mut waiting = state.waiting();
+        let woken = waiting.list.wake_due(crate::state::now_ms());
+        if !woken.is_empty() {
+            waiting.save();
+        }
+        woken
+    };
+    if woken.is_empty() {
+        return;
+    }
+    let (quiet, private) = {
+        let session = state.session();
+        let now = crate::state::now_ms();
+        (
+            session.presenting.is_some() || session.focus.as_ref().is_some_and(|f| f.is_running(now)),
+            session.veil || session.locked,
+        )
+    };
+    snapshot::publish(app);
+    if quiet {
+        return; // it is back in the list; no toast during a call or a focus session
+    }
+    for item in woken {
+        let service = state.registry().get(&item.service_id).ok().map(|s| s.name.clone()).unwrap_or_default();
+        let (title, body) = match (&item.sender, private) {
+            (Some(sender), false) => (format!("Reply to {sender}"), format!("Reminder · {service}")),
+            _ => ("Someone is waiting for a reply".to_string(), format!("Reminder · {service}")),
+        };
+        super::notifications::show_service_toast(app, &item.service_id, &title, &body);
+    }
+}
+
 fn sweep<R: Runtime>(app: &AppHandle<R>) {
     lower_idle_memory(app);
+    wake_snoozed(app);
     let state = app.state::<AppState>();
     let idle_limit = Duration::from_secs(u64::from(state.settings().get().unload_after_minutes) * 60);
     let unloadable: Vec<String> = state

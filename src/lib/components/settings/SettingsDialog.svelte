@@ -15,6 +15,7 @@
   import LockSection from './LockSection.svelte';
   import QuietHoursField from './QuietHoursField.svelte';
   import ServiceList from './ServiceList.svelte';
+  import SavedRepliesSection from './SavedRepliesSection.svelte';
   import ShortcutsSection from './ShortcutsSection.svelte';
   import ThemePicker from './ThemePicker.svelte';
 
@@ -222,6 +223,11 @@
           {/each}
         </select>
       </div>
+    </section>
+
+    <section>
+      <h3>Saved replies</h3>
+      <SavedRepliesSection />
     </section>
 
     <section>

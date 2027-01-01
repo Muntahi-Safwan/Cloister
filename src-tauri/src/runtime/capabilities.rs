@@ -2,8 +2,8 @@
 //!
 //! Third-party pages run untrusted code. Each service webview gets a runtime
 //! capability scoped to its own label and its own domains that allows only
-//! `bridge_notify`, `bridge_icon`, `bridge_shortcut`, `bridge_open_link` and
-//! `bridge_drop_result`.
+//! `bridge_notify`, `bridge_icon`, `bridge_shortcut`, `bridge_open_link`,
+//! `bridge_drop_result` and `bridge_saved_reply`.
 //! Nothing else in the backend is reachable from a service page.
 
 use tauri::ipc::CapabilityBuilder;
@@ -19,6 +19,7 @@ const BRIDGE_PERMISSIONS: &[&str] = &[
     "allow-bridge-shortcut",
     "allow-bridge-open-link",
     "allow-bridge-drop-result",
+    "allow-bridge-saved-reply",
 ];
 
 /// Registers the bridge capability for the webview `label` on `domains`.

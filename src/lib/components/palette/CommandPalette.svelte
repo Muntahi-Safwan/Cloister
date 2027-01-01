@@ -85,6 +85,14 @@
       },
       {
         kind: 'action',
+        id: 'waiting',
+        label: 'Show who is waiting on you',
+        keys: '',
+        icon: 'reply',
+        run: () => app.openDialog('waiting'),
+      },
+      {
+        kind: 'action',
         id: 'downloads',
         label: 'Show downloads',
         keys: '',

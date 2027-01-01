@@ -22,6 +22,21 @@ pub fn on_focus_changed<R: Runtime>(app: &AppHandle<R>, focused: bool) {
             if focused { None } else { session.unfocused_since.or(Some(Instant::now())) };
         session.veil
     };
+    if focused {
+        // Coming back to the window counts as looking at the service on screen.
+        let on_screen = {
+            let session = state.session();
+            if session.locked || session.overlay_open {
+                None
+            } else {
+                session.active.clone()
+            }
+        };
+        if let Some(id) = on_screen {
+            super::activation::mark_seen(app, &id);
+            snapshot::publish(app);
+        }
+    }
     if !focused && veil_on_blur && !already_veiled {
         veil::set(app, true);
         snapshot::publish(app);

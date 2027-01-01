@@ -9,6 +9,7 @@
 
 pub mod bridge;
 pub mod privacy;
+pub mod productivity;
 pub mod service_actions;
 pub mod services;
 pub mod session;

@@ -49,6 +49,13 @@ pub async fn remove_service<R: Runtime>(app: AppHandle<R>, id: ServiceId) -> App
         session.last_seen.remove(&id);
         session.active.as_deref() == Some(id.as_str())
     };
+    {
+        let state = app.state::<AppState>();
+        let mut waiting = state.waiting();
+        if waiting.list.forget_service(&id) {
+            waiting.save();
+        }
+    }
     if was_active {
         match next {
             Some(next_id) => activation::activate(&app, &next_id)?,

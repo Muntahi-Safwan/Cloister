@@ -8,6 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Saved replies.** Save your bank details, address or usual greeting once in Settings › Saved replies, then
+  type `;bank` (or whatever you called it) and Space in any chat, and Cloister swaps in the text. One set works
+  in WhatsApp, Messenger, Gmail, Discord and every other service. Pages only ever learn the shortcut words;
+  a page gets a reply's text only at the moment you type its shortcut.
+- **Waiting on you.** A new button in the title bar shows how many people messaged you since you last opened
+  that app, across every service. Opening the app clears them; you can also mark one done, or snooze it for an
+  hour, three hours or until tomorrow morning, when it comes back with a reminder. The list survives restarts
+  and keeps only who, which app and when, never the message. Also in the command palette.
+
 - **Drop files on a service.** Drag a file from your desktop onto a service in the sidebar: the tile lights
   up, the service opens, and the file lands in it ready to send, as if you had dropped it on the chat
   (WhatsApp opens its send preview, Discord its upload dialog). Up to 10 files and 200 MB at a time. If the

@@ -9,6 +9,7 @@
   import UpdateAsk from './UpdateAsk.svelte';
   import PresentingPill from './PresentingPill.svelte';
   import DownloadPill from '$lib/components/downloads/DownloadPill.svelte';
+  import WaitingButton from '$lib/components/waiting/WaitingButton.svelte';
   import Icon from '$lib/components/common/Icon.svelte';
   import Kbd from '$lib/components/common/Kbd.svelte';
   import Mark from '$lib/components/common/Mark.svelte';
@@ -45,6 +46,7 @@
     <PresentingPill />
     <FocusPill />
     <DownloadPill />
+    <WaitingButton />
     <button
       type="button"
       class="icon-btn bell"

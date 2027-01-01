@@ -57,6 +57,10 @@ it, and can put idle services to sleep. Privacy is a first-class feature rather 
 - **Invisible on screen share.** Press `Ctrl Shift S` before a call and Cloister turns blank for everyone
   watching your screen, on Zoom, Meet, Teams or a recording, while you still see your chats. Every
   notification waits until you end it. (Windows 10 2004+ and macOS; some newer Mac capture apps ignore it.)
+- **Saved replies.** Type `;bank` and Space in any chat to paste your saved bank details, address or greeting.
+  One set of shortcuts works in every service.
+- **Waiting on you.** See who messaged you across all your apps since you last looked, and snooze the ones you
+  will answer later. Names only, never message text.
 - **Drop files on a service.** Drag a file from your desktop onto WhatsApp, Discord or any service in the
   sidebar, and it opens there, ready to send.
 - **Downloads that just work.** Files you save in any service go straight to your Downloads folder. The

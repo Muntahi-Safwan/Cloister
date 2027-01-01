@@ -695,7 +695,82 @@
   };
 
   // ---------------------------------------------------------------------------
-  // 6. Files dropped on this service's sidebar tile
+  // 6. Saved replies
+  // ---------------------------------------------------------------------------
+  //
+  // Typing `;bank` and then Space or Tab in any text box swaps the trigger for
+  // the saved text. The page only knows the trigger words; the text is asked
+  // for at that moment, so saved details are not sitting in every page.
+  // Editing goes through execCommand so rich editors (WhatsApp, Discord, Gmail)
+  // see a normal edit and keep their own state in step.
+
+  let replyTriggers = new Set(Array.isArray(config.replyTriggers) ? config.replyTriggers : []);
+
+  const setReplyTriggers = (list) => {
+    replyTriggers = new Set(Array.isArray(list) ? list.filter((t) => typeof t === 'string') : []);
+  };
+
+  /** The text just before the caret in the focused text box, or null. */
+  const textBeforeCaret = () => {
+    const el = document.activeElement;
+    if (!el) return null;
+    if (
+      el instanceof HTMLTextAreaElement ||
+      (el instanceof HTMLInputElement && /^(text|search|)$/.test(el.type))
+    ) {
+      if (el.selectionStart !== el.selectionEnd) return null;
+      return el.value.slice(0, el.selectionStart ?? 0);
+    }
+    if (!el.isContentEditable) return null;
+    const selection = document.getSelection();
+    if (!selection || !selection.isCollapsed || !selection.anchorNode) return null;
+    const node = selection.anchorNode;
+    if (node.nodeType !== Node.TEXT_NODE) return null;
+    return (node.textContent ?? '').slice(0, selection.anchorOffset);
+  };
+
+  /** The trigger word that ends `before` (as `;word`, at a word start), if any. */
+  const triggerAtEnd = (before) => {
+    const match = /(?:^|\s);([\p{L}\p{N}_-]{1,24})$/u.exec(before);
+    if (!match) return null;
+    const word = match[1].toLowerCase();
+    return replyTriggers.has(word) ? word : null;
+  };
+
+  const onReplyKey = async (event) => {
+    if (event.key !== ' ' && event.key !== 'Tab') return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing || replyTriggers.size === 0)
+      return;
+    const before = textBeforeCaret();
+    const trigger = before === null ? null : triggerAtEnd(before);
+    if (!trigger) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const text = await invoke('bridge_saved_reply', { trigger });
+    if (typeof text !== 'string' || text.length === 0) return;
+    replaceBeforeCaret(trigger.length + 1, text);
+  };
+
+  /** Replaces the `count` characters before the caret with `text`. */
+  const replaceBeforeCaret = (count, text) => {
+    const el = document.activeElement;
+    // Remove ";word" one character at a time, as the editor expects, then type the reply.
+    const exec = (...args) =>
+      typeof document.execCommand === 'function' ? document.execCommand(...args) : false;
+    let ok = true;
+    for (let i = 0; i < count && ok; i++) ok = exec('delete');
+    if (ok && exec('insertText', false, text)) return;
+    // Engines without execCommand support (and plain fields, as a fallback).
+    if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
+      const end = el.selectionStart ?? el.value.length;
+      el.setRangeText(text, Math.max(0, end - (ok ? 0 : count)), end, 'end');
+      el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
+    }
+  };
+  window.addEventListener('keydown', (event) => void onReplyKey(event), true);
+
+  // ---------------------------------------------------------------------------
+  // 7. Files dropped on this service's sidebar tile
   // ---------------------------------------------------------------------------
   //
   // The backend sends the file bytes in base64 chunks, then the list of names
@@ -792,11 +867,11 @@
 
   // ---------------------------------------------------------------------------
   // Public surface used by the backend (`window.__CLOISTER__.setVeil(true)`, `.find()`,
-  // `.dropChunk()` and `.dropFiles()`).
+  // `.dropChunk()`, `.dropFiles()` and `.setReplyTriggers()`).
   // ---------------------------------------------------------------------------
 
   Object.defineProperty(window, '__CLOISTER__', {
-    value: Object.freeze({ setVeil, find: openFind, dropChunk, dropFiles }),
+    value: Object.freeze({ setVeil, find: openFind, dropChunk, dropFiles, setReplyTriggers }),
     configurable: false,
     writable: false,
   });

@@ -147,6 +147,8 @@ export interface Snapshot {
   historyLatestMs: number | null;
   /** Files saved from service pages this run, newest first. */
   downloads: DownloadItem[];
+  /** People waiting for a reply: waiting ones newest first, then snoozed ones. */
+  waiting: WaitingItem[];
   /** "Pause in background" is supported on this system (Windows). */
   canPause: boolean;
   /** Presenting mode, while it is on: hidden from screen sharing, notifications held. */
@@ -165,6 +167,25 @@ export interface HistoryItem {
   body: string;
   atMs: number;
   delivery: Delivery;
+}
+
+/** A saved reply: typing `;trigger` and then Space in any chat swaps in `text`. */
+export interface SavedReply {
+  trigger: string;
+  text: string;
+}
+
+/** Someone waiting for a reply in one service (names only; never message text). */
+export interface WaitingItem {
+  id: number;
+  serviceId: string;
+  /** The sender or chat, or null when the service hides previews. */
+  sender: string | null;
+  count: number;
+  firstMs: number;
+  lastMs: number;
+  /** Hidden until this time, then it comes back with a reminder. */
+  snoozedUntil: number | null;
 }
 
 export type DownloadState = 'saving' | 'done' | 'failed';

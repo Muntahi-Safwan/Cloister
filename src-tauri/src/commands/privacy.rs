@@ -95,6 +95,13 @@ pub async fn erase_service_data<R: Runtime>(app: AppHandle<R>, id: ServiceId) ->
         session.history.forget_service(&id);
         session.downloads.forget_service(&id);
     }
+    {
+        let state = app.state::<AppState>();
+        let mut waiting = state.waiting();
+        if waiting.list.forget_service(&id) {
+            waiting.save();
+        }
+    }
     Ok(publish(&app))
 }
 
@@ -107,6 +114,12 @@ pub async fn erase_all_data<R: Runtime>(app: AppHandle<R>) -> AppResult<Snapshot
         let mut session = state.session();
         session.history.clear();
         session.downloads.clear();
+    }
+    {
+        let state = app.state::<AppState>();
+        let mut waiting = state.waiting();
+        waiting.list.clear();
+        waiting.save();
     }
     Ok(publish(&app))
 }

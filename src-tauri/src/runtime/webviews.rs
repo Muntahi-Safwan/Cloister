@@ -51,9 +51,10 @@ pub fn ensure_loaded<R: Runtime>(app: &AppHandle<R>, service: &ServiceConfig) ->
         (session.veil, session.bounds)
     };
 
+    let reply_triggers = app.state::<AppState>().replies().triggers();
     let builder = WebviewBuilder::new(&label, WebviewUrl::External(start_url))
         .data_directory(persistence::profiles_dir(app)?.join(services::profile::folder_name(&service.id)))
-        .initialization_script(inject::bridge_script(service, recipe, veil_on, &domains))
+        .initialization_script(inject::bridge_script(service, recipe, veil_on, &domains, &reply_triggers))
         .on_navigation(navigation_handler(app.clone()))
         .on_new_window(new_window_handler(app.clone(), service.id.clone(), domains))
         // Let pages handle files dropped on them (HTML5 drag and drop); Tauri's

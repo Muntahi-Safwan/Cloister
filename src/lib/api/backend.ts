@@ -10,8 +10,8 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 
 import type {
-  BackgroundMode,
   AppSettings,
+  BackgroundMode,
   ContentBounds,
   HeldNotification,
   HistoryItem,
@@ -20,6 +20,7 @@ import type {
   MuteDuration,
   NewService,
   Recipe,
+  SavedReply,
   ShortcutAction,
   Snapshot,
   ZoomStep,
@@ -75,6 +76,11 @@ export const backend = {
   openDownload: (id: number) => invoke<void>('open_download', { id }),
   revealDownload: (id: number) => invoke<void>('reveal_download', { id }),
   clearDownloads: () => invoke<Snapshot>('clear_downloads'),
+  getSavedReplies: () => invoke<SavedReply[]>('get_saved_replies'),
+  setSavedReplies: (replies: SavedReply[]) => invoke<SavedReply[]>('set_saved_replies', { replies }),
+  waitingDone: (id: number) => invoke<Snapshot>('waiting_done', { id }),
+  waitingSnooze: (id: number, minutes: number) => invoke<Snapshot>('waiting_snooze', { id, minutes }),
+  waitingClear: () => invoke<Snapshot>('waiting_clear'),
   serviceMemory: () => invoke<MemoryReport>('service_memory'),
   eraseServiceData: (id: string) => invoke<Snapshot>('erase_service_data', { id }),
   eraseAllData: () => invoke<Snapshot>('erase_all_data'),

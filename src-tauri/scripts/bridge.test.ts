@@ -135,6 +135,53 @@ describe('bridge', () => {
     expect(invoke).toHaveBeenCalledWith('bridge_shortcut', { action: 'present' });
   });
 
+  describe('saved replies', () => {
+    type ReplyApi = { setReplyTriggers: (list: string[]) => void };
+    const replies = () => api() as unknown as ReplyApi;
+    const typeInto = (el: HTMLTextAreaElement, value: string) => {
+      el.value = value;
+      el.focus();
+      el.setSelectionRange(value.length, value.length);
+    };
+    const pressSpace = (el: HTMLElement) =>
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+
+    beforeEach(() => {
+      replies().setReplyTriggers(['bank', 'intro']);
+      invoke.mockImplementation((command: string) =>
+        Promise.resolve(command === 'bridge_saved_reply' ? 'Account 123' : undefined),
+      );
+    });
+
+    it('swaps a trigger for the saved text when Space follows it', async () => {
+      document.body.innerHTML = '<textarea id="box"></textarea>';
+      const box = document.getElementById('box') as HTMLTextAreaElement;
+      typeInto(box, 'My details: ;bank');
+      pressSpace(box);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(invoke).toHaveBeenCalledWith('bridge_saved_reply', { trigger: 'bank' });
+      expect(box.value).toBe('My details: Account 123');
+    });
+
+    it('leaves unknown words, mid-word semicolons and other keys alone', async () => {
+      document.body.innerHTML = '<textarea id="box"></textarea>';
+      const box = document.getElementById('box') as HTMLTextAreaElement;
+      for (const text of ['see ;nope', 'a;bank', 'plain']) {
+        typeInto(box, text);
+        pressSpace(box);
+      }
+      typeInto(box, ';bank');
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+      await Promise.resolve();
+      expect(invoke).not.toHaveBeenCalledWith('bridge_saved_reply', expect.anything());
+    });
+
+    it('never learns the reply text until a trigger is typed', () => {
+      expect(JSON.stringify(api())).not.toContain('Account 123');
+    });
+  });
+
   describe('files dropped on the sidebar tile', () => {
     type DropApi = {
       dropChunk: (token: string, index: number, chunk: string) => void;

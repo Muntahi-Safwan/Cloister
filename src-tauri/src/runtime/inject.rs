@@ -22,6 +22,8 @@ struct BridgeConfig<'a> {
     mac: bool,
     /// Hosts that belong to the service; links elsewhere open in the browser.
     hosts: &'a [String],
+    /// Saved-reply trigger words (never their text; the page asks for that when one is typed).
+    reply_triggers: &'a [String],
 }
 
 /// Returns the full script for `service`: the bridge with its configuration filled in.
@@ -30,6 +32,7 @@ pub fn bridge_script(
     recipe: Option<&Recipe>,
     veil: bool,
     hosts: &[String],
+    reply_triggers: &[String],
 ) -> String {
     let selectors: &[&str] = match recipe {
         Some(r) if !service.options.veil_whole_page => r.veil_selectors,
@@ -41,6 +44,7 @@ pub fn bridge_script(
         reveal_on_hover: true,
         mac: cfg!(target_os = "macos"),
         hosts,
+        reply_triggers,
     };
     // Serialising a struct of strings and bools cannot fail.
     let json = serde_json::to_string(&config).unwrap_or_else(|_| "{}".into());
@@ -50,6 +54,12 @@ pub fn bridge_script(
 /// Script that toggles Veil in an already-loaded page.
 pub fn set_veil_script(on: bool) -> String {
     format!("window.__CLOISTER__ && window.__CLOISTER__.setVeil({on});")
+}
+
+/// Script that gives an already-loaded page the current saved-reply triggers.
+pub fn set_reply_triggers_script(triggers: &[String]) -> String {
+    let json = serde_json::to_string(triggers).unwrap_or_else(|_| "[]".into());
+    format!("window.__CLOISTER__ && window.__CLOISTER__.setReplyTriggers({json});")
 }
 
 /// Script that opens the find bar inside a service page.
@@ -83,7 +93,7 @@ mod tests {
     fn bridge_calls_itself_with_the_config() {
         assert!(BRIDGE_JS.trim_end().ends_with(BRIDGE_CALL));
         let recipe = crate::services::catalog::find("whatsapp");
-        let script = bridge_script(&service(false), recipe, true, &[]);
+        let script = bridge_script(&service(false), recipe, true, &[], &[]);
         assert!(script.contains("})({\"veil\":true"));
         assert!(!script.contains("__CLOISTER_CONFIG__);"));
         assert!(script.contains("\"veil\":true"));
@@ -93,7 +103,7 @@ mod tests {
     #[test]
     fn whole_page_mode_sends_no_selectors() {
         let recipe = crate::services::catalog::find("whatsapp");
-        let script = bridge_script(&service(true), recipe, false, &[]);
+        let script = bridge_script(&service(true), recipe, false, &[], &[]);
         assert!(script.contains("\"veilSelectors\":[]"));
     }
 }

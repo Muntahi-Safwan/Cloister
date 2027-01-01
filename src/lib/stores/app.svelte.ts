@@ -37,6 +37,7 @@ export type DialogKind =
   | 'notifications'
   | 'downloads'
   | 'welcome'
+  | 'waiting'
   | 'rename'
   | 'confirm-remove'
   | 'confirm-erase';
@@ -77,6 +78,7 @@ const EMPTY_SNAPSHOT: Snapshot = {
   historyCount: 0,
   historyLatestMs: null,
   downloads: [],
+  waiting: [],
   canPause: false,
   presenting: null,
   canHideFromCapture: false,
@@ -124,6 +126,9 @@ class AppStore {
   activeService = $derived<Service | null>(
     this.snapshot.services.find((s) => s.id === this.snapshot.active) ?? null,
   );
+
+  /** People waiting for a reply right now (not snoozed). */
+  waitingCount = $derived(this.snapshot.waiting.filter((w) => w.snoozedUntil === null).length);
 
   hasUnseenDownloads = $derived((this.snapshot.downloads[0]?.id ?? 0) > this.downloadsSeenId);
 
@@ -446,6 +451,26 @@ class AppStore {
 
   async clearHistory(): Promise<void> {
     if (await this.#run(() => backend.clearHistory())) this.history = [];
+  }
+
+  // ------------------------------------------------------------- waiting on me
+
+  /** Opens the service a waiting item belongs to (which also clears what you have now seen). */
+  async openWaiting(serviceId: string): Promise<void> {
+    this.closeDialog();
+    await this.activate(serviceId);
+  }
+
+  async waitingDone(id: number): Promise<void> {
+    await this.#run(() => backend.waitingDone(id));
+  }
+
+  async waitingSnooze(id: number, minutes: number): Promise<void> {
+    await this.#run(() => backend.waitingSnooze(id, minutes));
+  }
+
+  async waitingClear(): Promise<void> {
+    await this.#run(() => backend.waitingClear());
   }
 
   // ------------------------------------------------------------- downloads

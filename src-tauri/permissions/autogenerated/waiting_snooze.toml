@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-waiting-snooze"
+description = "Enables the waiting_snooze command without any pre-configured scope."
+commands.allow = ["waiting_snooze"]
+
+[[permission]]
+identifier = "deny-waiting-snooze"
+description = "Denies the waiting_snooze command without any pre-configured scope."
+commands.deny = ["waiting_snooze"]

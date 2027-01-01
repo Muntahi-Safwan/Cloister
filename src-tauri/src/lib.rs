@@ -60,7 +60,9 @@ pub fn run() {
             let settings = SettingsStore::load(config_dir.join("settings.json"))?;
             let pin = PinStore::load(config_dir.join("lock.json"))?;
             let hello_available = platform::authentication_available();
-            app.manage(AppState::new(registry, settings, pin, hello_available));
+            let replies = features::saved_replies::SavedReplyStore::load(config_dir.join("replies.json"))?;
+            let waiting = features::waiting::WaitingStore::load(config_dir.join("waiting.json"))?;
+            app.manage(AppState::new(registry, settings, pin, hello_available, replies, waiting));
             runtime::setup(app)
         })
         .invoke_handler(tauri::generate_handler![
@@ -107,6 +109,12 @@ pub fn run() {
             commands::bridge::bridge_open_link,
             commands::bridge::bridge_drop_result,
             commands::services::drop_files_on_service,
+            commands::productivity::get_saved_replies,
+            commands::productivity::set_saved_replies,
+            commands::productivity::bridge_saved_reply,
+            commands::productivity::waiting_done,
+            commands::productivity::waiting_snooze,
+            commands::productivity::waiting_clear,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Cloister");
