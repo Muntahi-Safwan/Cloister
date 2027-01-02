@@ -9,6 +9,12 @@
   only. They live in `%APPDATA%\app.cloister.desktop\`.
 - Notification text passes through Cloister only to be shown as a Windows toast, or kept in memory for the
   focus summary and the recent notifications panel (last 50). It is never written to disk.
+- The "Waiting on you" list is saved in `waiting.json`: for each item, the service, the sender's name as the
+  notification showed it (or nothing, for services with "Hide message previews" on), how many messages and
+  when. Never what they said. Removing a service, "Sign out and clear data" and "Clear all" remove its items.
+- Saved replies (`;bank` and so on) are saved in `replies.json`, in plain text like the other settings files,
+  so don't keep anything there you would not keep in a note on this computer. Service pages only ever learn
+  the shortcut words; a page gets one reply's text at the moment you type its shortcut.
 - "Sign out and clear data" deletes a service's whole profile folder: cookies, local storage and cache.
 
 ## Updates
@@ -58,9 +64,10 @@ permission prompt and the choice is yours.
 
 Service pages run third-party code, so they are treated as untrusted:
 
-- Each page can call exactly four backend commands, `bridge_notify`, `bridge_icon`, `bridge_shortcut` and
-  `bridge_open_link`, through a runtime capability scoped to that webview and its own domains
-  (`src-tauri/src/runtime/capabilities.rs`).
+- Each page can call exactly six backend commands, `bridge_notify`, `bridge_icon`, `bridge_shortcut`,
+  `bridge_open_link`, `bridge_saved_reply` and `bridge_drop_result`, through a runtime capability scoped to that
+  webview and its own domains (`src-tauri/src/runtime/capabilities.rs`). `bridge_saved_reply` returns one saved
+  reply for a shortcut word the page names; `bridge_drop_result` only reports whether dropped files were taken.
 - `bridge_open_link` opens only `https`, `http`, `mailto` and `tel` addresses in the default browser, never
   files or other app schemes, and each service can open at most five links in ten seconds. The same limit
   applies to new-window requests the engine passes to Cloister. Logs record only the link's host.
@@ -70,7 +77,9 @@ Service pages run third-party code, so they are treated as untrusted:
 - Cloister's own UI commands are granted only to the main UI webview (`src-tauri/capabilities/main.json`).
 
 The injected bridge (`src-tauri/scripts/bridge.js`) never sends page content to Cloister or anywhere else, and
-never clicks, types or sends anything. The find bar (`Ctrl F`) reads the page's text only while you search, and
+never clicks or sends anything. It types only when you type a saved-reply shortcut, and hands over files only
+when you drop them on that service's sidebar tile; the files come from the system's own drop event, never from
+a page. The find bar (`Ctrl F`) reads the page's text only while you search, and
 only inside the page.
 
 With "Hide message previews" on for a service, its notifications show only the service name and "New

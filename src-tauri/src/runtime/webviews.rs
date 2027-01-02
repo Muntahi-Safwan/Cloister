@@ -51,11 +51,15 @@ pub fn ensure_loaded<R: Runtime>(app: &AppHandle<R>, service: &ServiceConfig) ->
         (session.veil, session.bounds)
     };
 
+    let reply_triggers = app.state::<AppState>().replies().triggers();
     let builder = WebviewBuilder::new(&label, WebviewUrl::External(start_url))
         .data_directory(persistence::profiles_dir(app)?.join(services::profile::folder_name(&service.id)))
-        .initialization_script(inject::bridge_script(service, recipe, veil_on, &domains))
+        .initialization_script(inject::bridge_script(service, recipe, veil_on, &domains, &reply_triggers))
         .on_navigation(navigation_handler(app.clone()))
         .on_new_window(new_window_handler(app.clone(), service.id.clone(), domains))
+        // Let pages handle files dropped on them (HTML5 drag and drop); Tauri's
+        // own handler would swallow those drops on Windows.
+        .disable_drag_drop_handler()
         .on_document_title_changed(title_handler(app.clone(), service))
         .on_download(downloads::handler(app.clone(), service.id.clone()))
         // The init script carries the Veil state from creation time, so re-apply
@@ -108,16 +112,19 @@ pub fn sync_visibility<R: Runtime>(app: &AppHandle<R>) -> AppResult<()> {
         let session = state.session();
         (session.active.clone(), session.overlay_open || session.locked, session.bounds)
     };
-    let paused_mode: std::collections::HashSet<String> = state
-        .registry()
-        .all()
-        .iter()
-        .filter(|s| s.options.background == services::BackgroundMode::Pause)
-        .map(|s| s.id.clone())
-        .collect();
 
     for webview in service_webviews(app) {
-        let is_active = active.as_deref() == service_id_of(webview.label());
+        let id = service_id_of(webview.label()).map(str::to_owned);
+        let is_active = id.is_some() && active == id;
+        // Give a lowered page its memory back before it is shown (and everywhere if the
+        // setting was turned off). Pages are only lowered later, by the idle sweep.
+        if let Some(id) = &id {
+            let lowered = state.session().low_memory.contains(id);
+            if lowered && (is_active || !low_memory) {
+                platform::set_background_memory(&webview, false);
+                state.session().low_memory.remove(id);
+            }
+        }
         if is_active && !covered {
             if let Some(bounds) = bounds {
                 platform::set_child_bounds(&webview, bounds)?;
@@ -125,12 +132,6 @@ pub fn sync_visibility<R: Runtime>(app: &AppHandle<R>) -> AppResult<()> {
             webview.show()?;
         } else {
             webview.hide()?;
-        }
-        // A page under an open dialog will be back in a moment, so keep it warm.
-        // Paused-mode pages are suspended instead; WebView2 advises against mixing the two.
-        let paused_mode = service_id_of(webview.label()).is_some_and(|id| paused_mode.contains(id));
-        if !(paused_mode && platform::CAN_PAUSE) {
-            platform::set_background_memory(&webview, low_memory && !is_active);
         }
     }
     Ok(())
@@ -223,6 +224,16 @@ fn new_window_handler<R: Runtime>(
                 crate::commands::bridge::describe(&target)
             );
             open_externally(&app, &target);
+            NewWindowResponse::Deny
+        }
+        // A file on the service's own host (a Discord attachment): save it here, or it
+        // would start in a popup that has no download handling and silently vanish.
+        None if hosts::is_internal(&url, &domains) && crate::features::downloads::looks_like_file(&url) => {
+            if crate::commands::bridge::may_open_link(&app, &service_id) {
+                downloads::fetch(app.clone(), service_id.clone(), url);
+            } else {
+                log::warn!("{service_id} opened too many links at once; ignored one");
+            }
             NewWindowResponse::Deny
         }
         None if hosts::is_internal(&url, &domains) => NewWindowResponse::Allow,

@@ -9,6 +9,7 @@ use tauri::{AppHandle, Emitter, EventTarget, Manager, Runtime};
 
 use crate::features::downloads::DownloadItem;
 use crate::features::focus::FocusView;
+use crate::features::waiting::WaitingItem;
 use crate::services::{ServiceConfig, ServiceId};
 use crate::settings::AppSettings;
 use crate::state::{now_ms, AppState, Presenting};
@@ -50,6 +51,8 @@ pub struct Snapshot {
     pub history_latest_ms: Option<u64>,
     /// Files saved from service pages this run, newest first.
     pub downloads: Vec<DownloadItem>,
+    /// People waiting for a reply: waiting ones newest first, then snoozed ones.
+    pub waiting: Vec<WaitingItem>,
     /// "Pause in background" is supported on this system.
     pub can_pause: bool,
     /// Presenting mode, while it is on.
@@ -64,6 +67,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> Snapshot {
     let configs = state.registry().all().to_vec();
     let settings = state.settings().get().clone();
     let has_pin = state.can_lock();
+    let waiting = state.waiting().list.items();
     let session = state.session();
     let now = now_ms();
 
@@ -92,6 +96,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> Snapshot {
         history_count: session.history.len(),
         history_latest_ms: session.history.latest_ms(),
         downloads: session.downloads.items(),
+        waiting,
         can_pause: crate::platform::CAN_PAUSE,
         presenting: session.presenting,
         can_hide_from_capture: crate::runtime::capture::SUPPORTED,

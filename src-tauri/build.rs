@@ -47,6 +47,14 @@ const COMMANDS: &[&str] = &[
     "bridge_icon",
     "bridge_shortcut",
     "bridge_open_link",
+    "bridge_drop_result",
+    "drop_files_on_service",
+    "get_saved_replies",
+    "set_saved_replies",
+    "bridge_saved_reply",
+    "waiting_done",
+    "waiting_snooze",
+    "waiting_clear",
 ];
 
 fn main() {

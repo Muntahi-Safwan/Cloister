@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-saved-replies"
+description = "Enables the set_saved_replies command without any pre-configured scope."
+commands.allow = ["set_saved_replies"]
+
+[[permission]]
+identifier = "deny-set-saved-replies"
+description = "Denies the set_saved_replies command without any pre-configured scope."
+commands.deny = ["set_saved_replies"]

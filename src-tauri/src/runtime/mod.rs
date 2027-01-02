@@ -8,6 +8,7 @@ pub mod badge;
 pub mod capabilities;
 pub mod capture;
 pub mod downloads;
+pub mod dropped;
 pub mod erase;
 pub mod hotkeys;
 pub mod inject;
@@ -60,6 +61,11 @@ pub fn setup<R: Runtime>(app: &mut App<R>) -> Result<(), Box<dyn std::error::Err
                 }
             }
             WindowEvent::Focused(focused) => away::on_focus_changed(&handle, *focused),
+            // Files dropped on Cloister's own UI (a sidebar tile); service pages
+            // handle drops on themselves. The UI then says which tile it was.
+            WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) => {
+                dropped::remember(&handle, paths.clone());
+            }
             _ => {}
         });
     }

@@ -15,6 +15,7 @@
   import NotificationsDialog from '$lib/components/privacy/NotificationsDialog.svelte';
   import DownloadsDialog from '$lib/components/downloads/DownloadsDialog.svelte';
   import WelcomeDialog from '$lib/components/shell/WelcomeDialog.svelte';
+  import WaitingDialog from '$lib/components/waiting/WaitingDialog.svelte';
   import CommandPalette from '$lib/components/palette/CommandPalette.svelte';
   import AddServiceDialog from '$lib/components/services/AddServiceDialog.svelte';
   import RemoveDialog from '$lib/components/services/RemoveDialog.svelte';
@@ -100,6 +101,8 @@
   <DownloadsDialog />
 {:else if app.dialog === 'welcome'}
   <WelcomeDialog />
+{:else if app.dialog === 'waiting'}
+  <WaitingDialog />
 {:else if app.dialog === 'confirm-remove'}
   <RemoveDialog />
 {:else if app.dialog === 'confirm-erase'}

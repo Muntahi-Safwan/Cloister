@@ -58,8 +58,14 @@ panic in one command cannot take the app down.
   browser. Non-web schemes such as `mailto:` go to the OS.
 - **Unread counts** are read from page title changes (`on_document_title_changed`), so pages do not need to
   call the backend for badges at all.
-- **Background memory**: pages that are not on screen get WebView2's low memory target level
-  (`platform/webview2.rs`). Scripts keep running, so notifications still arrive.
+- **Background memory**: pages that have been off screen for 10 minutes get WebView2's low memory target level
+  (`platform/webview2.rs`, decided in `features/memory_target.rs`), and get it back before they are shown
+  again. Lowering at once made large pages such as Discord freeze when switched back to, while Windows read
+  their memory back from disk. Scripts keep running, so notifications still arrive.
+- **File links in new windows**: a service that opens a file on its own host in a new window (Discord
+  attachments on `cdn.discordapp.com`) would get an engine popup without download handling. Cloister fetches
+  such links itself (`runtime/downloads.rs`) into the same downloads list, and opens them in the browser if
+  the server refuses.
 - **Idle unloading**: a background thread closes "unload when idle" services after the configured number of
   minutes off screen.
 

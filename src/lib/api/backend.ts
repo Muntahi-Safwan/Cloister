@@ -7,10 +7,11 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
 
 import type {
-  BackgroundMode,
   AppSettings,
+  BackgroundMode,
   ContentBounds,
   HeldNotification,
   HistoryItem,
@@ -19,6 +20,7 @@ import type {
   MuteDuration,
   NewService,
   Recipe,
+  SavedReply,
   ShortcutAction,
   Snapshot,
   ZoomStep,
@@ -74,6 +76,11 @@ export const backend = {
   openDownload: (id: number) => invoke<void>('open_download', { id }),
   revealDownload: (id: number) => invoke<void>('reveal_download', { id }),
   clearDownloads: () => invoke<Snapshot>('clear_downloads'),
+  getSavedReplies: () => invoke<SavedReply[]>('get_saved_replies'),
+  setSavedReplies: (replies: SavedReply[]) => invoke<SavedReply[]>('set_saved_replies', { replies }),
+  waitingDone: (id: number) => invoke<Snapshot>('waiting_done', { id }),
+  waitingSnooze: (id: number, minutes: number) => invoke<Snapshot>('waiting_snooze', { id, minutes }),
+  waitingClear: () => invoke<Snapshot>('waiting_clear'),
   serviceMemory: () => invoke<MemoryReport>('service_memory'),
   eraseServiceData: (id: string) => invoke<Snapshot>('erase_service_data', { id }),
   eraseAllData: () => invoke<Snapshot>('erase_all_data'),
@@ -82,6 +89,26 @@ export const backend = {
     listen<Snapshot>(SNAPSHOT_EVENT, (event) => handler(event.payload)),
   onShortcut: (handler: (action: ShortcutAction) => void): Promise<UnlistenFn> =>
     listen<ShortcutAction>(SHORTCUT_EVENT, (event) => handler(event.payload)),
+
+  /** Files dragged over Cloister's own UI, with the cursor in CSS pixels. */
+  onFileDrag: (
+    handler: (kind: 'over' | 'drop' | 'leave', point: { x: number; y: number } | null) => void,
+  ): Promise<UnlistenFn> =>
+    getCurrentWebview().onDragDropEvent((event) => {
+      const p = event.payload;
+      if (p.type === 'leave') return handler('leave', null);
+      const ratio = window.devicePixelRatio || 1;
+      handler(p.type === 'drop' ? 'drop' : 'over', { x: p.position.x / ratio, y: p.position.y / ratio });
+    }),
+  /** Hands the files just dropped on a tile to that service (the backend knows which files). */
+  dropFilesOnService: (id: string) => invoke<number>('drop_files_on_service', { id }),
+  /** Whether a service page took files dropped on its tile. */
+  onDropResult: (
+    handler: (result: { serviceId: string; accepted: boolean; count: number }) => void,
+  ): Promise<UnlistenFn> =>
+    listen<{ serviceId: string; accepted: boolean; count: number }>('drop-result', (event) =>
+      handler(event.payload),
+    ),
 };
 
 /** Turns any thrown value into a message suitable for the UI. */

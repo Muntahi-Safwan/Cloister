@@ -38,6 +38,7 @@
           position={index + 1}
           active={service.id === app.snapshot.active}
           veil={app.snapshot.veil}
+          droptarget={app.dropTarget === service.id}
           onselect={() => app.activate(service.id)}
           onmove={(delta) => app.moveService(service.id, index + delta)}
           onmenu={() => app.openServiceMenu(service)}

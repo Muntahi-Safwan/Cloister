@@ -166,6 +166,65 @@ pub fn clean_file_name(raw: &str) -> String {
     }
 }
 
+/// Last path parts that are web pages, not files.
+const PAGE_EXTENSIONS: &[&str] = &["html", "htm", "php", "asp", "aspx", "jsp", "cgi"];
+
+/// Whether a link a service opens in a new window on one of its own hosts is a
+/// file to save rather than a page to show: it is on a CDN or media host (such as
+/// Discord's `cdn.discordapp.com`), or its last path part has a file extension
+/// that is not a web page.
+pub fn looks_like_file(url: &url::Url) -> bool {
+    if !matches!(url.scheme(), "http" | "https") {
+        return false;
+    }
+    let host = url.host_str().unwrap_or_default().to_ascii_lowercase();
+    if host.starts_with("cdn.") || host.starts_with("media.") || host.starts_with("files.") {
+        return true;
+    }
+    let last = url.path_segments().and_then(|mut parts| parts.next_back()).unwrap_or_default();
+    match last.rfind('.') {
+        Some(i) if i > 0 && i + 1 < last.len() => {
+            let ext = last[i + 1..].to_ascii_lowercase();
+            ext.len() <= 8
+                && ext.chars().all(|c| c.is_ascii_alphanumeric())
+                && !PAGE_EXTENSIONS.contains(&ext.as_str())
+        }
+        _ => false,
+    }
+}
+
+/// The file name a server suggests in a `Content-Disposition` header, if any.
+/// `filename*=UTF-8''...` wins over `filename="..."`. Not yet cleaned.
+pub fn name_from_disposition(header: &str) -> Option<String> {
+    let mut plain = None;
+    for part in header.split(';').map(str::trim) {
+        let Some((key, value)) = part.split_once('=') else { continue };
+        let key = key.trim().to_ascii_lowercase();
+        let value = value.trim();
+        if key == "filename*" {
+            let encoded = value.splitn(3, '\'').nth(2).unwrap_or(value);
+            if let Ok(decoded) = percent_encoding::percent_decode_str(encoded).decode_utf8() {
+                let decoded = decoded.trim().to_string();
+                if !decoded.is_empty() {
+                    return Some(decoded);
+                }
+            }
+        } else if key == "filename" {
+            let value = value.trim_matches('"').trim();
+            if !value.is_empty() {
+                plain = Some(value.to_string());
+            }
+        }
+    }
+    plain
+}
+
+/// A file name from the last part of a URL's path, decoded. Not yet cleaned.
+pub fn name_from_url(url: &url::Url) -> String {
+    let last = url.path_segments().and_then(|mut parts| parts.next_back()).unwrap_or_default();
+    percent_encoding::percent_decode_str(last).decode_utf8_lossy().into_owned()
+}
+
 /// Whether opening a file of this name would run code.
 pub fn is_risky(file_name: &str) -> bool {
     let (_, ext) = split_name(file_name);
@@ -229,6 +288,32 @@ mod tests {
     fn falls_back_to_downloads_for_bare_names() {
         let dest = destination(Path::new("report.pdf"), &downloads(), |_| false);
         assert_eq!(dest, downloads().join("report.pdf"));
+    }
+
+    #[test]
+    fn tells_files_from_pages() {
+        let u = |s: &str| url::Url::parse(s).unwrap();
+        assert!(looks_like_file(&u("https://cdn.discordapp.com/attachments/1/2/report.pdf?ex=1&hm=2")));
+        assert!(looks_like_file(&u("https://cdn.discordapp.com/attachments/1/2/no-extension")));
+        assert!(looks_like_file(&u("https://discord.com/files/notes.pka")));
+        assert!(!looks_like_file(&u("https://discord.com/channels/1/2")));
+        assert!(!looks_like_file(&u("https://mail.google.com/mail/u/0/popout")));
+        assert!(!looks_like_file(&u("https://example.com/help/index.html")));
+        assert!(!looks_like_file(&u("https://example.com/v1.2/")));
+        assert!(!looks_like_file(&u("blob:https://discord.com/1234")));
+    }
+
+    #[test]
+    fn reads_file_names_from_headers_and_urls() {
+        assert_eq!(name_from_disposition(r#"attachment; filename="a b.pdf""#).as_deref(), Some("a b.pdf"));
+        assert_eq!(
+            name_from_disposition("attachment; filename=\"x.pdf\"; filename*=UTF-8''r%C3%A9sum%C3%A9.pdf")
+                .as_deref(),
+            Some("résumé.pdf")
+        );
+        assert_eq!(name_from_disposition("inline"), None);
+        let u = url::Url::parse("https://cdn.discordapp.com/attachments/1/2/My%20notes.pka?ex=1").unwrap();
+        assert_eq!(name_from_url(&u), "My notes.pka");
     }
 
     #[test]

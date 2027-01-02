@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-bridge-drop-result"
+description = "Enables the bridge_drop_result command without any pre-configured scope."
+commands.allow = ["bridge_drop_result"]
+
+[[permission]]
+identifier = "deny-bridge-drop-result"
+description = "Denies the bridge_drop_result command without any pre-configured scope."
+commands.deny = ["bridge_drop_result"]

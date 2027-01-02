@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-drop-files-on-service"
+description = "Enables the drop_files_on_service command without any pre-configured scope."
+commands.allow = ["drop_files_on_service"]
+
+[[permission]]
+identifier = "deny-drop-files-on-service"
+description = "Denies the drop_files_on_service command without any pre-configured scope."
+commands.deny = ["drop_files_on_service"]

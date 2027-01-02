@@ -37,6 +37,7 @@ export type DialogKind =
   | 'notifications'
   | 'downloads'
   | 'welcome'
+  | 'waiting'
   | 'rename'
   | 'confirm-remove'
   | 'confirm-erase';
@@ -77,6 +78,7 @@ const EMPTY_SNAPSHOT: Snapshot = {
   historyCount: 0,
   historyLatestMs: null,
   downloads: [],
+  waiting: [],
   canPause: false,
   presenting: null,
   canHideFromCapture: false,
@@ -102,6 +104,8 @@ class AppStore {
   /** Why the last unlock attempt failed, shown on the lock screen. */
   unlockError = $state<string | null>(null);
   error = $state<string | null>(null);
+  /** The service whose sidebar tile has files dragged over it. */
+  dropTarget = $state<string | null>(null);
   /** A short, non-error message shown briefly in the title bar. */
   notice = $state<string | null>(null);
   ready = $state(false);
@@ -123,6 +127,9 @@ class AppStore {
     this.snapshot.services.find((s) => s.id === this.snapshot.active) ?? null,
   );
 
+  /** People waiting for a reply right now (not snoozed). */
+  waitingCount = $derived(this.snapshot.waiting.filter((w) => w.snoozedUntil === null).length);
+
   hasUnseenDownloads = $derived((this.snapshot.downloads[0]?.id ?? 0) > this.downloadsSeenId);
 
   hasUnseenHistory = $derived((this.snapshot.historyLatestMs ?? 0) > this.historySeenMs);
@@ -140,6 +147,16 @@ class AppStore {
   async init(): Promise<void> {
     await backend.onSnapshot((snapshot) => this.#apply(snapshot));
     await backend.onShortcut((action) => this.runAction(action));
+    await backend.onFileDrag((kind, point) => void this.#onFileDrag(kind, point));
+    await backend.onDropResult(({ serviceId, accepted, count }) => {
+      const name = this.snapshot.services.find((s) => s.id === serviceId)?.name ?? 'The service';
+      const files = count === 1 ? 'file' : `${count} files`;
+      this.showNotice(
+        accepted
+          ? `${count === 1 ? 'File' : files} ready to send in ${name}`
+          : `${name} didn't take the ${files}. Open a chat, then drop again.`,
+      );
+    });
     const [snapshot, catalog] = await Promise.all([backend.getSnapshot(), backend.listCatalog()]);
     this.catalog = catalog;
     this.#apply(snapshot);
@@ -269,6 +286,34 @@ class AppStore {
   }
 
   /** Activates the n-th visible service (1-based), as used by Ctrl+1..9. */
+  /** The service tile under a point of the window, if any. */
+  #tileAt(point: { x: number; y: number }): string | null {
+    const el = document.elementFromPoint(point.x, point.y);
+    return el?.closest<HTMLElement>('[data-reorder-id]')?.dataset.reorderId ?? null;
+  }
+
+  /** Files dragged from the desktop onto a sidebar tile open in that service, ready to send. */
+  async #onFileDrag(kind: 'over' | 'drop' | 'leave', point: { x: number; y: number } | null): Promise<void> {
+    const id = point ? this.#tileAt(point) : null;
+    if (kind !== 'drop') {
+      this.dropTarget = kind === 'leave' ? null : id;
+      return;
+    }
+    this.dropTarget = null;
+    if (!id || this.snapshot.locked) return;
+    const service = this.snapshot.services.find((s) => s.id === id);
+    if (!service) return;
+    const wasLoaded = service.loaded;
+    if (this.snapshot.active !== id) await this.activate(id);
+    if (!wasLoaded) {
+      this.showNotice(`${service.name} is opening. Drop the file again once it has loaded.`);
+      return;
+    }
+    await this.#run(async () => {
+      await backend.dropFilesOnService(id);
+    });
+  }
+
   /** Jumps to the next service with unread messages, after the active one. */
   async nextUnread(): Promise<void> {
     const id = nextUnread(this.visibleServices, this.snapshot.active);
@@ -406,6 +451,26 @@ class AppStore {
 
   async clearHistory(): Promise<void> {
     if (await this.#run(() => backend.clearHistory())) this.history = [];
+  }
+
+  // ------------------------------------------------------------- waiting on me
+
+  /** Opens the service a waiting item belongs to (which also clears what you have now seen). */
+  async openWaiting(serviceId: string): Promise<void> {
+    this.closeDialog();
+    await this.activate(serviceId);
+  }
+
+  async waitingDone(id: number): Promise<void> {
+    await this.#run(() => backend.waitingDone(id));
+  }
+
+  async waitingSnooze(id: number, minutes: number): Promise<void> {
+    await this.#run(() => backend.waitingSnooze(id, minutes));
+  }
+
+  async waitingClear(): Promise<void> {
+    await this.#run(() => backend.waitingClear());
   }
 
   // ------------------------------------------------------------- downloads

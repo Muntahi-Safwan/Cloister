@@ -6,6 +6,40 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Saved replies.** Save your bank details, address or usual greeting once in Settings › Saved replies, then
+  type `;bank` (or whatever you called it) and Space in any chat, and Cloister swaps in the text. One set works
+  in WhatsApp, Messenger, Gmail, Discord and every other service. Pages only ever learn the shortcut words;
+  a page gets a reply's text only at the moment you type its shortcut.
+- **Waiting on you.** A new button in the title bar shows how many people messaged you since you last opened
+  that app, across every service. Opening the app clears them; you can also mark one done, or snooze it for an
+  hour, three hours or until tomorrow morning, when it comes back with a reminder. The list survives restarts
+  and keeps only who, which app and when, never the message. Also in the command palette.
+
+- **Drop files on a service.** Drag a file from your desktop onto a service in the sidebar: the tile lights
+  up, the service opens, and the file lands in it ready to send, as if you had dropped it on the chat
+  (WhatsApp opens its send preview, Discord its upload dialog). Up to 10 files and 200 MB at a time. If the
+  page doesn't take the drop, Cloister tries the page's own file picker, and tells you either way. Only the
+  files you dropped are ever read, straight from the system's drop event.
+- **Dropping files straight onto a page works on Windows.** Cloister's own drag handler used to swallow files
+  dropped on a service page, so dragging a photo into a WhatsApp chat did nothing. Pages now get those drops
+  themselves.
+
+## [0.5.2] - 2027-01-01
+
+### Fixed
+
+- **Discord downloads.** Clicking a Discord attachment, or its download button, did nothing. Discord opens
+  files from `cdn.discordapp.com` in a new window, and Cloister let the engine open its own popup there, where
+  the download was lost. Cloister now saves these files itself: they go to your Downloads folder and show in
+  the title bar and the downloads list like any other. If the server refuses, the link opens in your browser
+  instead. Thanks to rifatpriyo for the detailed report (#8).
+- **Discord freezing when you switch to it.** Pages you switched away from were told to give memory back to
+  Windows straight away, so a large page like Discord could freeze for a few seconds when you came back while
+  Windows read it back from disk. Pages now give memory back only after 10 minutes out of sight, and get it
+  back before they are shown.
+
 ## [0.5.1] - 2026-12-05
 
 ### Changed
@@ -196,7 +230,8 @@ The first release.
 - Veil now uses constructable stylesheets so a site's Content Security Policy cannot block it, and blurs
   the whole page if a recipe's regions are no longer found.
 
-[Unreleased]: https://github.com/Muntahi-Safwan/Cloister/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/Muntahi-Safwan/Cloister/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/Muntahi-Safwan/Cloister/releases/tag/v0.5.2
 [0.5.1]: https://github.com/Muntahi-Safwan/Cloister/releases/tag/v0.5.1
 [0.5.0]: https://github.com/Muntahi-Safwan/Cloister/releases/tag/v0.5.0
 [0.4.3]: https://github.com/Muntahi-Safwan/Cloister/releases/tag/v0.4.3

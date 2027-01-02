@@ -15,6 +15,7 @@
   import LockSection from './LockSection.svelte';
   import QuietHoursField from './QuietHoursField.svelte';
   import ServiceList from './ServiceList.svelte';
+  import SavedRepliesSection from './SavedRepliesSection.svelte';
   import ShortcutsSection from './ShortcutsSection.svelte';
   import ThemePicker from './ThemePicker.svelte';
 
@@ -168,7 +169,7 @@
       />
       <Switch
         label="Use less memory for background pages"
-        description="Pages you are not looking at give memory back to Windows and still notify you"
+        description="Pages you have not looked at for 10 minutes give memory back to Windows and still notify you"
         checked={settings.lowMemoryBackground}
         onchange={(lowMemoryBackground) => save({ lowMemoryBackground })}
       />
@@ -222,6 +223,11 @@
           {/each}
         </select>
       </div>
+    </section>
+
+    <section>
+      <h3>Saved replies</h3>
+      <SavedRepliesSection />
     </section>
 
     <section>

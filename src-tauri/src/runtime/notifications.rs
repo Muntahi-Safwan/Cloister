@@ -52,6 +52,22 @@ pub fn deliver<R: Runtime>(app: &AppHandle<R>, service_id: &str, title: &str, bo
     };
 
     let decision = route(ctx, &title, &body);
+    // "Waiting on me": everything that would reach you, unless you are looking at
+    // that service right now. Only who and when are kept, never the text.
+    let counts = service.options.notifications && !service.is_muted(now);
+    let watching = {
+        let session = state.session();
+        session.active.as_deref() == Some(service.id.as_str())
+            && session.unfocused_since.is_none()
+            && !session.overlay_open
+            && !session.locked
+    };
+    if counts && !watching {
+        let sender = (!service.options.hide_previews).then_some(title.as_str());
+        let mut waiting = state.waiting();
+        waiting.list.add(&service.id, sender, now);
+        waiting.save();
+    }
     log::debug!("notification from {}: {:?}", service.id, std::mem::discriminant(&decision));
     let delivery = match &decision {
         Route::Show { .. } => Delivery::Shown,
@@ -86,7 +102,7 @@ pub fn deliver<R: Runtime>(app: &AppHandle<R>, service_id: &str, title: &str, bo
 }
 
 /// Shows a toast that opens `service_id` when clicked, falling back to a plain toast.
-fn show_service_toast<R: Runtime>(app: &AppHandle<R>, service_id: &str, title: &str, body: &str) {
+pub(crate) fn show_service_toast<R: Runtime>(app: &AppHandle<R>, service_id: &str, title: &str, body: &str) {
     let handle = app.clone();
     let service_id = service_id.to_string();
     let open_service = move || {

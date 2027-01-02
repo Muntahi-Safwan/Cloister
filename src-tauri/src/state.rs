@@ -17,6 +17,8 @@ use crate::features::downloads::Downloads;
 use crate::features::focus::FocusSession;
 use crate::features::history::History;
 use crate::features::pause::PauseState;
+use crate::features::saved_replies::SavedReplyStore;
+use crate::features::waiting::WaitingStore;
 use crate::pin_store::PinStore;
 use crate::services::{ServiceId, ServiceRegistry};
 use crate::settings::SettingsStore;
@@ -54,6 +56,10 @@ pub struct Session {
     pub loaded: HashSet<ServiceId>,
     /// When each service was last on screen, for idle unloading.
     pub last_seen: HashMap<ServiceId, Instant>,
+    /// Hidden pages whose memory target is currently low (see `features::memory_target`).
+    pub low_memory: HashSet<ServiceId>,
+    /// Files the OS last reported as dropped on the main window (used once).
+    pub pending_drop: Option<crate::features::dropped_files::PendingDrop>,
     /// Webview labels that already received their bridge capability.
     pub bridge_granted: HashSet<String>,
     /// Whether Cloister is locked (unlocked with the PIN or Windows Hello).
@@ -99,6 +105,10 @@ pub struct AppState {
     /// Whether Windows Hello is set up on this computer (checked once at startup).
     /// It is an optional quicker way to unlock; the PIN always works.
     pub hello_available: bool,
+    /// Saved replies (`;bank` and friends), in `replies.json`.
+    pub replies: Mutex<SavedReplyStore>,
+    /// The "Waiting on me" list, in `waiting.json` (names only).
+    pub waiting: Mutex<WaitingStore>,
 }
 
 impl AppState {
@@ -107,6 +117,8 @@ impl AppState {
         settings: SettingsStore,
         pin: PinStore,
         hello_available: bool,
+        replies: SavedReplyStore,
+        waiting: WaitingStore,
     ) -> Self {
         let veil = settings.get().veil_on_launch;
         // Start locked only when the lock is on and a PIN exists to unlock it.
@@ -118,6 +130,8 @@ impl AppState {
             revision: AtomicU64::new(0),
             pin: Mutex::new(pin),
             hello_available,
+            replies: Mutex::new(replies),
+            waiting: Mutex::new(waiting),
         }
     }
 
@@ -144,6 +158,16 @@ impl AppState {
     /// Whether Cloister can be locked: only once a PIN is set.
     pub fn can_lock(&self) -> bool {
         self.pin().is_set()
+    }
+
+    /// Locks the saved replies.
+    pub fn replies(&self) -> MutexGuard<'_, SavedReplyStore> {
+        lock(&self.replies)
+    }
+
+    /// Locks the "Waiting on me" list.
+    pub fn waiting(&self) -> MutexGuard<'_, WaitingStore> {
+        lock(&self.waiting)
     }
 
     /// Locks the volatile session state.

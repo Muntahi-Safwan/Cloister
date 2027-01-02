@@ -551,12 +551,16 @@ dependencies = [
 
 [[package]]
 name = "cloister"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "argon2",
+ "base64 0.23.1",
  "chrono",
  "gtk",
  "log",
+ "percent-encoding",
+ "reqwest",
+ "rustls",
  "serde",
  "serde_json",
  "sysinfo",
